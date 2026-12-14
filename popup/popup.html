@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GCP Color Coder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 300px;
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      color: #202124;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    /* Color band at top */
+    .color-band {
+      height: 6px;
+      background: #dadce0;
+      transition: background 300ms;
+    }
+
+    /* Header strip with project indicator */
+    .popup-header {
+      background: #f8f9fa;
+      border-bottom: 1px solid #dadce0;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header-logo {
+      flex-shrink: 0;
+      opacity: .6;
+    }
+
+    .header-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: #5f6368;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    /* Body */
+    .popup-body {
+      padding: 16px;
+    }
+
+    /* Status indicator row */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      min-width: 8px;
+      border-radius: 50%;
+      background: #bdc1c6;
+    }
+    .dot--on  { background: #34a853; }
+    .dot--off { background: #bdc1c6; }
+    .dot--warn{ background: #fbbc04; }
+
+    .status-label {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: #5f6368;
+    }
+
+    /* Project detail */
+    .project-name {
+      font-size: 18px;
+      font-weight: 500;
+      color: #202124;
+      margin-bottom: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .project-id-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .color-chip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,.15);
+      flex-shrink: 0;
+    }
+
+    .project-id-text {
+      font-family: 'Roboto Mono', 'Courier New', monospace;
+      font-size: 12px;
+      color: #5f6368;
+      background: #f1f3f4;
+      padding: 2px 8px;
+      border-radius: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    /* Info message */
+    .info-msg {
+      color: #5f6368;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .info-msg strong {
+      color: #202124;
+      font-weight: 500;
+    }
+
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid #dadce0;
+      margin: 14px 0;
+    }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      height: 32px;
+      padding: 0 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: #1a73e8;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #1557b0; }
+
+    .btn-ghost {
+      background: transparent;
+      color: #1a73e8;
+      border: 1px solid #dadce0;
+    }
+    .btn-ghost:hover { background: #e8f0fe; }
+
+    /* Warn box */
+    .warn-box {
+      background: #fef7e0;
+      border: 1px solid #fbbc04;
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #7a5b00;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="color-band" id="color-band"></div>
+
+  <div class="popup-header">
+    <span class="header-logo" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <rect width="20" height="20" rx="4" fill="#1a73e8"/>
+        <rect x="3" y="4" width="14" height="4" rx="2" fill="white"/>
+        <rect x="3" y="10" width="14" height="7" rx="1.5" fill="white" fill-opacity="0.4"/>
+        <rect x="3" y="4" width="4" height="4" rx="2" fill="#ff5252"/>
+      </svg>
+    </span>
+    <span class="header-title">GCP Color Coder</span>
+  </div>
+
+  <div class="popup-body" id="popup-body">
+    <p class="info-msg">Loading&hellip;</p>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

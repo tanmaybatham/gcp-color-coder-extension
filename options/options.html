@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GCP Color Coder — Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+
+  <header class="app-bar">
+    <div class="app-bar__inner">
+      <div class="app-bar__brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="white" fill-opacity="0.2"/>
+          <rect x="4" y="6" width="24" height="5" rx="2.5" fill="white"/>
+          <rect x="4" y="14" width="24" height="12" rx="2" fill="white" fill-opacity="0.35"/>
+          <rect x="4" y="6" width="6" height="5" rx="2.5" fill="#ff5252"/>
+        </svg>
+        <div>
+          <h1 class="brand-name">GCP Color Coder</h1>
+          <p class="brand-tagline">Color-code your console environments</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- ── Add / Edit Form ─────────────────────────────────────── -->
+      <section class="card" aria-labelledby="form-heading">
+        <h2 class="card-title" id="form-heading">Add Rule</h2>
+
+        <form id="project-form" autocomplete="off">
+          <input type="hidden" id="editing-uid">
+          <input type="hidden" id="match-type-value" value="id">
+
+          <!-- Match by: pipe-separator style -->
+          <div class="field" style="margin-bottom:20px">
+            <span class="label">Match by</span>
+            <div class="mt-pipe" role="group" aria-label="Match type">
+              <button type="button" class="mt-pipe-btn active" data-type="id">Project ID</button>
+              <span class="mt-pipe-sep" aria-hidden="true">|</span>
+              <button type="button" class="mt-pipe-btn" data-type="name">Project Name</button>
+              <span class="mt-pipe-sep" aria-hidden="true">|</span>
+              <button type="button" class="mt-pipe-btn" data-type="regex">Regex</button>
+            </div>
+          </div>
+
+          <!-- Pattern + display name -->
+          <div class="form-grid">
+            <div class="field">
+              <label class="label" for="project-pattern" id="pattern-label">Project ID</label>
+              <input class="input mono" type="text" id="project-pattern"
+                     placeholder="my-project-id-123" required>
+              <p class="hint" id="pattern-hint">
+                Exact match against the project ID in the GCP URL (<code>?project=</code>)
+              </p>
+            </div>
+            <div class="field">
+              <label class="label" for="project-name">Display Name</label>
+              <input class="input" type="text" id="project-name"
+                     placeholder="Production" required>
+              <p class="hint">A friendly label shown in the popup</p>
+            </div>
+          </div>
+
+          <!-- Color picker + RGB inputs -->
+          <div class="field color-field">
+            <label class="label">Header Color</label>
+            <div class="hsv-picker" id="hsv-picker">
+              <div class="hsv-sv-box" id="hsv-sv-box">
+                <div class="hsv-sv-handle" id="hsv-sv-handle"></div>
+              </div>
+              <div class="hsv-hue-bar" id="hsv-hue-bar">
+                <div class="hsv-hue-handle" id="hsv-hue-handle"></div>
+              </div>
+            </div>
+            <div class="color-row">
+              <input type="color" id="project-color" class="color-picker" value="#b71c1c" title="">
+              <div class="presets" id="color-presets" aria-label="Color presets"></div>
+            </div>
+            <div class="rgb-row">
+              <div class="rgb-field">
+                <label class="rgb-label" for="rgb-r">R</label>
+                <input type="number" id="rgb-r" class="rgb-input" min="0" max="255" value="183">
+              </div>
+              <div class="rgb-field">
+                <label class="rgb-label" for="rgb-g">G</label>
+                <input type="number" id="rgb-g" class="rgb-input" min="0" max="255" value="28">
+              </div>
+              <div class="rgb-field">
+                <label class="rgb-label" for="rgb-b">B</label>
+                <input type="number" id="rgb-b" class="rgb-input" min="0" max="255" value="28">
+              </div>
+              <div class="rgb-field rgb-hex">
+                <label class="rgb-label" for="hex-input">Hex</label>
+                <input type="text" id="hex-input" class="input mono" value="#b71c1c"
+                       maxlength="7" spellcheck="false" placeholder="#rrggbb">
+              </div>
+            </div>
+            <div class="color-preview">
+              <div class="preview-stripe" id="preview-stripe"></div>
+              <span class="preview-text">Header preview</span>
+              <span class="preview-hex" id="preview-hex">#b71c1c</span>
+            </div>
+          </div>
+
+          <!-- Animation Settings (always visible in form) -->
+          <div class="form-section-heading">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+            Animation Settings
+          </div>
+          <div class="field" style="margin-bottom:16px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input type="checkbox" id="disable-animations">
+              <span>Disable all animations (static colors on every rule)</span>
+            </label>
+            <p class="hint">Applies globally and takes effect immediately on open GCP tabs.</p>
+          </div>
+          <div id="override-details">
+            <input type="hidden" id="rule-target-value" value="stripe">
+            <div class="field" style="margin-bottom:16px">
+              <span class="label">Color target</span>
+              <div class="target-row" role="group" aria-label="Per-rule color target" style="gap:8px;flex-wrap:wrap">
+                <button type="button" class="target-btn" data-rule-target="bar">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="2" y="3" width="20" height="9" rx="2"/>
+                    <rect x="2" y="14" width="20" height="7" rx="1.5" fill-opacity="0.2"/>
+                  </svg>
+                  <span>Full Header Bar</span>
+                </button>
+                <button type="button" class="target-btn active" data-rule-target="stripe">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="2" y="3" width="20" height="3" rx="1.5"/>
+                    <rect x="2" y="8" width="20" height="13" rx="1.5" fill-opacity="0.2"/>
+                  </svg>
+                  <span>Thin Header Bar</span>
+                </button>
+                <button type="button" class="target-btn" data-rule-target="nav">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="2" y="3" width="6" height="18" rx="2"/>
+                    <rect x="10" y="3" width="12" height="18" rx="1.5" fill-opacity="0.2"/>
+                  </svg>
+                  <span>Side Bar</span>
+                </button>
+                <button type="button" class="target-btn" data-rule-target="all">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="2" y="3" width="20" height="6" rx="2"/>
+                    <rect x="2" y="11" width="6" height="10" rx="2"/>
+                    <rect x="10" y="11" width="12" height="10" rx="1.5" fill-opacity="0.2"/>
+                  </svg>
+                  <span>All Color</span>
+                </button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:16px">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                <input type="checkbox" id="rule-disable-anim">
+                <span>Disable animation for this rule</span>
+              </label>
+            </div>
+            <div class="form-grid" id="rule-anim-grid">
+              <div class="field">
+                <label class="label" for="rule-anim-type">Animation type</label>
+                <select id="rule-anim-type" class="input">
+                  <option value="solid">Solid</option>
+                  <option value="wave" selected>Wave</option>
+                  <option value="pulse">Pulse</option>
+                  <option value="scan">Scan</option>
+                  <option value="neon">Neon</option>
+                  <option value="gradient">Gradient</option>
+                </select>
+              </div>
+              <div class="field" id="rule-speed-wrap">
+                <span class="label">Speed</span>
+                <div class="speed-row">
+                  <span class="speed-side">Slow</span>
+                  <input type="range" id="rule-anim-speed" min="1" max="5" value="3" class="speed-slider" aria-label="Rule animation speed">
+                  <span class="speed-side">Fast</span>
+                  <span class="speed-pill" id="rule-speed-pill">Normal</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submit-btn">Add Rule</button>
+            <button type="button" class="btn btn-ghost" id="cancel-btn" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ── Rule List ───────────────────────────────────────────── -->
+      <section class="projects-section" aria-labelledby="list-heading">
+        <div class="section-header">
+          <h2 class="section-title" id="list-heading">Configured Rules</h2>
+          <div class="section-actions">
+            <span class="badge" id="project-count" hidden></span>
+            <button type="button" class="btn-action" id="btn-import" title="Import rules from JSON">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+              Import
+            </button>
+            <button type="button" class="btn-action btn-action--primary" id="btn-export" title="Export rules to JSON">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2v9.67z"/></svg>
+              Export
+            </button>
+          </div>
+        </div>
+        <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+
+        <div id="empty-state" class="empty-state">
+          <svg width="48" height="48" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" fill="#e8f0fe"/>
+            <rect x="12" y="14" width="24" height="5" rx="2.5" fill="#1a73e8"/>
+            <rect x="12" y="22" width="24" height="12" rx="2" fill="#c5d8fb"/>
+            <rect x="12" y="14" width="8" height="5" rx="2.5" fill="#ff5252"/>
+          </svg>
+          <p class="empty-title">No rules configured</p>
+          <p class="empty-desc">Add your first rule — match by exact ID, display name, or a regex pattern.</p>
+        </div>
+
+        <div id="project-list" class="project-list" hidden aria-live="polite"></div>
+      </section>
+
+      <!-- ── Help ───────────────────────────────────────────────── -->
+      <section class="card help-card" aria-label="Usage guide">
+        <h3 class="help-title">How to use</h3>
+        <ol class="help-steps">
+          <li><strong>Project ID</strong> — exact match against the ID in the GCP URL (<code>?project=your-id</code>)</li>
+          <li><strong>Project Name</strong> — matches the display name shown in the GCP console header</li>
+          <li><strong>Regex</strong> — tested against both project ID and name, e.g. <code>.*-prod.*</code> colors all production projects</li>
+          <li>Rules are checked in order — the first match wins. Drag to reorder.</li>
+        </ol>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ── Footer ─────────────────────────────────────────────────── -->
+  <footer class="page-footer">
+    <span class="copyright">
+      Developed by Tanmay Batham
+      <span class="copyright-version" id="ext-version">v1.17.0</span>
+    </span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="tooltip-popup" id="tooltip-popup"></div>
+  <script src="options.js"></script>
+</body>
+</html>

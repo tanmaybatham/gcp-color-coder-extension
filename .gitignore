@@ -1,0 +1,27 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Dependencies and logs
+node_modules/
+npm-debug.log*
+
+# Packaged extension builds and signing keys
+*.zip
+*.crx
+*.pem
+
+# Local environment and tooling
+.env
+.env.*
+.claude/
+
+# Exported rules (may contain real project IDs)
+gcp-color-rules*.json
