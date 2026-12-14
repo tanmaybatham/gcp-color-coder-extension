@@ -1,0 +1,13 @@
+{
+  "name": "gcp-color-coder",
+  "private": true,
+  "description": "Developer tooling for GCP Project Color Coder (the extension itself has no build step or dependencies).",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "bump": "node scripts/bump-version.js",
+    "version:check": "node scripts/bump-version.js --check",
+    "build:firefox": "node scripts/build-firefox.js",
+    "package": "npm test && node scripts/package.js",
+    "tag": "node scripts/tag-version.js"
+  }
+}

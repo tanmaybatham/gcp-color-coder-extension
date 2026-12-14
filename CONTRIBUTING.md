@@ -7,7 +7,7 @@ Thanks for your interest in improving GCP Project Color Coder! Bug reports, idea
 Please open an issue and include:
 
 - Your browser and version (for example, Chrome 130)
-- The extension version (shown on the Settings page, or in `manifest.json`)
+- The extension version (shown in the Settings page footer and the popup header)
 - The rule you set up (match type, pattern and color target). Please replace real project IDs with made-up ones.
 - What you expected and what happened instead
 - A screenshot if the problem is visual
@@ -30,6 +30,7 @@ There is no build step. The extension is plain JavaScript, HTML and CSS.
 Debugging tips:
 
 - **Content script (`content.js`):** open DevTools on a Cloud Console tab.
+- **Background (`background.js`):** click *service worker* on the extension's card in `chrome://extensions`.
 - **Popup:** right-click the popup and choose **Inspect**.
 - **Settings page:** open it in a tab and use DevTools as usual.
 
@@ -38,9 +39,16 @@ Debugging tips:
 1. Create a branch from `main` for your change.
 2. Keep the change focused. One fix or feature per pull request.
 3. Follow the existing code style. The code uses plain ES5-style JavaScript (`var`, `function`), 2-space indentation and single quotes.
-4. Test manually on a real Cloud Console page. Try at least one stripe and one full-bar rule, and check that rules still save, sync and import/export.
-5. Update `README.md` if you change user-facing behavior, and add an entry under **Unreleased** in `CHANGELOG.md`.
-6. Open the pull request and describe what changed and why. Screenshots are great for visual changes.
+4. Run `npm test` (Node.js 18+, no dependencies to install). Then test manually on a real Cloud Console page: try at least one stripe and one full-bar rule, and check that rules still save, sync and import/export. The tests cover the logic, not Google's page layout.
+5. Update `README.md` if you change user-facing behavior.
+6. Record the change with the version script instead of editing the version or changelog by hand:
+   ```
+   npm run bump -- minor "Added: what users get" "Fixed: what was broken"
+   ```
+   Use `minor` for a feature, `patch` for a fix, `major` for a breaking change. This updates `version.js` (the single source of truth, which also renders the version in the UI), `manifest.json` and a new dated section in `CHANGELOG.md`. `npm run version:check` verifies they agree, and `npm test` does too.
+   Maintainers add `--tag` to the bump to also commit the release as `Release vX.Y.Z` and create the annotated tag `vX.Y.Z` (the working tree must be clean, and nothing is pushed). Contributors don't need to: just describe the change in the pull request.
+   For a Firefox build, run `npm run build:firefox` and load `dist/firefox/manifest.json` from `about:debugging`. Maintainers: `npm run package` builds the store uploads; see [store/PUBLISHING.md](store/PUBLISHING.md).
+7. Open the pull request and describe what changed and why. Screenshots are great for visual changes.
 
 ## Guidelines
 

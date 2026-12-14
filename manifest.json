@@ -1,14 +1,28 @@
 {
   "manifest_version": 3,
   "name": "GCP Project Color Coder",
-  "version": "1.18.1",
+  "version": "1.33.0",
   "description": "Color-code the GCP Console header bar by project for instant environment identification",
-  "permissions": ["storage", "tabs"],
+  "minimum_chrome_version": "121",
+  "permissions": ["storage", "activeTab"],
   "icons": {
     "16":  "icons/icon-16.png",
     "32":  "icons/icon-32.png",
     "48":  "icons/icon-48.png",
     "128": "icons/icon-128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "toggle-coloring": {
+      "suggested_key": { "default": "Alt+Shift+C" },
+      "description": "Pause / resume color coding on the current tab"
+    },
+    "open-settings": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Open GCP Color Coder settings"
+    }
   },
   "options_ui": {
     "page": "options/options.html",
@@ -16,8 +30,13 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://console.cloud.google.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "https://console.cloud.google.com/*",
+        "https://console.developers.google.com/*",
+        "https://shell.cloud.google.com/*",
+        "https://ssh.cloud.google.com/*"
+      ],
+      "js": ["shared.js", "content.js"],
       "run_at": "document_start"
     }
   ],

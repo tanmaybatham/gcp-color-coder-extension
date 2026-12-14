@@ -25,3 +25,6 @@ npm-debug.log*
 
 # Exported rules (may contain real project IDs)
 gcp-color-rules*.json
+
+# Firefox build output
+dist/

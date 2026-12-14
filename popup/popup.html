@@ -5,109 +5,144 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GCP Color Coder</title>
   <style>
+    :root {
+      --bg:        #ffffff;
+      --bg-soft:   #f8f9fa;
+      --code-bg:   #f1f3f4;
+      --border:    #dadce0;
+      --text:      #202124;
+      --text-2:    #5f6368;
+      --primary:   #1a73e8;
+      --primary-d: #1557b0;
+      --primary-l: #e8f0fe;
+      --warn-bg:   #fef7e0;
+      --warn-bd:   #fbbc04;
+      --warn-tx:   #7a5b00;
+      --pause-bg:  #f1f3f4;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg:        #202124;
+        --bg-soft:   #292a2d;
+        --code-bg:   #35363a;
+        --border:    #3c4043;
+        --text:      #e8eaed;
+        --text-2:    #9aa0a6;
+        --primary:   #8ab4f8;
+        --primary-d: #aecbfa;
+        --primary-l: #2b3a55;
+        --warn-bg:   #3b3220;
+        --warn-bd:   #8a6d1d;
+        --warn-tx:   #fdd663;
+        --pause-bg:  #35363a;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg:        #202124;
+      --bg-soft:   #292a2d;
+      --code-bg:   #35363a;
+      --border:    #3c4043;
+      --text:      #e8eaed;
+      --text-2:    #9aa0a6;
+      --primary:   #8ab4f8;
+      --primary-d: #aecbfa;
+      --primary-l: #2b3a55;
+      --warn-bg:   #3b3220;
+      --warn-bd:   #8a6d1d;
+      --warn-tx:   #fdd663;
+      --pause-bg:  #35363a;
+    }
+
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       width: 300px;
       font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 14px;
-      color: #202124;
-      background: #fff;
+      color: var(--text);
+      background: var(--bg);
       overflow: hidden;
     }
 
     /* Color band at top */
     .color-band {
       height: 6px;
-      background: #dadce0;
+      background: var(--border);
       transition: background 300ms;
     }
 
     /* Header strip with project indicator */
     .popup-header {
-      background: #f8f9fa;
-      border-bottom: 1px solid #dadce0;
+      background: var(--bg-soft);
+      border-bottom: 1px solid var(--border);
       padding: 10px 16px;
       display: flex;
       align-items: center;
       gap: 10px;
     }
-
-    .header-logo {
-      flex-shrink: 0;
-      opacity: .6;
-    }
-
+    .header-logo { flex-shrink: 0; opacity: .8; }
     .header-title {
       font-size: 12px;
       font-weight: 500;
-      color: #5f6368;
+      color: var(--text-2);
       letter-spacing: .04em;
       text-transform: uppercase;
+      flex: 1;
+    }
+    .header-version {
+      font-size: 11px;
+      color: var(--text-2);
+      font-family: 'Roboto Mono', 'Courier New', monospace;
     }
 
-    /* Body */
-    .popup-body {
-      padding: 16px;
-    }
+    .popup-body { padding: 16px; }
 
-    /* Status indicator row */
     .status-row {
       display: flex;
       align-items: center;
       gap: 8px;
       margin-bottom: 12px;
     }
-
     .dot {
-      width: 8px;
-      height: 8px;
-      min-width: 8px;
+      width: 8px; height: 8px; min-width: 8px;
       border-radius: 50%;
       background: #bdc1c6;
     }
-    .dot--on  { background: #34a853; }
-    .dot--off { background: #bdc1c6; }
-    .dot--warn{ background: #fbbc04; }
+    .dot--on   { background: #34a853; }
+    .dot--off  { background: #bdc1c6; }
+    .dot--warn { background: #fbbc04; }
+    .dot--pause{ background: #9aa0a6; }
 
     .status-label {
       font-size: 11px;
       font-weight: 500;
       text-transform: uppercase;
       letter-spacing: .07em;
-      color: #5f6368;
+      color: var(--text-2);
     }
 
-    /* Project detail */
     .project-name {
       font-size: 18px;
       font-weight: 500;
-      color: #202124;
+      color: var(--text);
       margin-bottom: 6px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .project-id-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
+    .project-id-row { display: flex; align-items: center; gap: 8px; }
     .color-chip {
-      width: 14px;
-      height: 14px;
+      width: 14px; height: 14px;
       border-radius: 50%;
-      border: 1px solid rgba(0,0,0,.15);
+      border: 1px solid rgba(128,128,128,.4);
       flex-shrink: 0;
     }
-
     .project-id-text {
       font-family: 'Roboto Mono', 'Courier New', monospace;
       font-size: 12px;
-      color: #5f6368;
-      background: #f1f3f4;
+      color: var(--text-2);
+      background: var(--code-bg);
       padding: 2px 8px;
       border-radius: 3px;
       white-space: nowrap;
@@ -116,35 +151,29 @@
       max-width: 220px;
     }
 
-    /* Info message */
-    .info-msg {
-      color: #5f6368;
-      font-size: 13px;
-      line-height: 1.5;
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: var(--primary-l);
+      color: var(--primary);
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .info-msg strong {
-      color: #202124;
-      font-weight: 500;
-    }
+    .info-msg { color: var(--text-2); font-size: 13px; line-height: 1.5; }
+    .info-msg strong { color: var(--text); font-weight: 500; }
 
-    /* Divider */
-    .divider {
-      border: none;
-      border-top: 1px solid #dadce0;
-      margin: 14px 0;
-    }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 
-    /* Actions */
-    .actions {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
+    .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
     .btn {
       height: 32px;
-      padding: 0 16px;
+      padding: 0 14px;
       border-radius: 4px;
       font-size: 13px;
       font-weight: 500;
@@ -156,30 +185,81 @@
       white-space: nowrap;
       font-family: inherit;
     }
-
-    .btn-primary {
-      background: #1a73e8;
-      color: #fff;
-    }
-    .btn-primary:hover { background: #1557b0; }
-
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    :root[data-theme="dark"] .btn-primary { color: #202124; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn-primary { color: #202124; } }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-d); }
     .btn-ghost {
       background: transparent;
-      color: #1a73e8;
-      border: 1px solid #dadce0;
+      color: var(--primary);
+      border: 1px solid var(--border);
     }
-    .btn-ghost:hover { background: #e8f0fe; }
+    .btn-ghost:hover:not(:disabled) { background: var(--primary-l); }
 
-    /* Warn box */
     .warn-box {
-      background: #fef7e0;
-      border: 1px solid #fbbc04;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-bd);
       border-radius: 4px;
       padding: 10px 12px;
       font-size: 12px;
-      color: #7a5b00;
+      color: var(--warn-tx);
       margin-bottom: 12px;
     }
+
+    .pause-box {
+      background: var(--pause-bg);
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--text-2);
+      margin-top: 12px;
+    }
+
+    .hint { font-size: 11px; color: var(--text-2); margin-top: 8px; }
+    .hint kbd {
+      font-family: 'Roboto Mono', monospace;
+      font-size: 10px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0 4px;
+    }
+
+    /* Quick add */
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--text-2);
+      margin: 10px 0 4px;
+    }
+    .input {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      font: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .input:focus { outline: 2px solid var(--primary); outline-offset: -1px; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+    .swatch {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      box-shadow: 0 0 0 1px rgba(128,128,128,.45);
+      cursor: pointer;
+      padding: 0;
+    }
+    .swatch[aria-pressed="true"] { border-color: var(--bg); box-shadow: 0 0 0 2px var(--primary); }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); margin: 12px 0 14px; cursor: pointer; }
+    .error-msg { color: #d93025; font-size: 12px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -195,12 +275,15 @@
       </svg>
     </span>
     <span class="header-title">GCP Color Coder</span>
+    <span class="header-version" data-gcc-version></span>
   </div>
 
   <div class="popup-body" id="popup-body">
     <p class="info-msg">Loading&hellip;</p>
   </div>
 
+  <script src="../shared.js"></script>
+  <script src="../version.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

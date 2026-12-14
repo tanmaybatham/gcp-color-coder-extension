@@ -1,29 +1,5 @@
 'use strict';
 
-var PRESETS = [
-  { label: 'FireBrick',       color: '#b71c1c' },
-  { label: 'Crimson',         color: '#dc143c' },
-  { label: 'OrangeRed',       color: '#e65100' },
-  { label: 'DarkOrange',      color: '#f57f17' },
-  { label: 'GoldenRod',       color: '#f9a825' },
-  { label: 'DarkOliveGreen',  color: '#33691e' },
-  { label: 'DarkGreen',       color: '#1b5e20' },
-  { label: 'SeaGreen',        color: '#2e8b57' },
-  { label: 'Teal',            color: '#00695c' },
-  { label: 'DarkTurquoise',   color: '#00ced1' },
-  { label: 'DarkSlateGray',   color: '#004d40' },
-  { label: 'SlateGray',       color: '#37474f' },
-  { label: 'DodgerBlue',      color: '#1e90ff' },
-  { label: 'RoyalBlue',       color: '#1565c0' },
-  { label: 'MidnightBlue',    color: '#0d47a1' },
-  { label: 'SlateBlue',       color: '#6a5acd' },
-  { label: 'BlueViolet',      color: '#8a2be2' },
-  { label: 'Purple',          color: '#6a1b9a' },
-  { label: 'DarkMagenta',     color: '#880e4f' },
-  { label: 'MediumVioletRed', color: '#ad1457' },
-  { label: 'Sienna',          color: '#a0522d' },
-];
-
 var MATCH_CONFIG = {
   id:    { label: 'Project ID',      placeholder: 'my-project-id-123',       hint: 'Exact match against the project ID in the GCP URL (<code>?project=</code>)', mono: true  },
   name:  { label: 'Project Name',    placeholder: 'My Production Project',   hint: 'Case-insensitive match against the display name shown in the GCP console header', mono: false },
@@ -67,6 +43,12 @@ var ruleAnimType     = document.getElementById('rule-anim-type');
 var ruleAnimSpeed    = document.getElementById('rule-anim-speed');
 var ruleSpeedPill    = document.getElementById('rule-speed-pill');
 var ruleSpeedWrap    = document.getElementById('rule-speed-wrap');
+var accountInput     = document.getElementById('project-account');
+var guardSelect      = document.getElementById('rule-guard');
+var extraChecks      = document.querySelectorAll('[data-extra]');
+var themeSelect      = document.getElementById('theme-select');
+var paletteSelect    = document.getElementById('palette-select');
+var uiSettings       = { theme: 'auto', palette: 'standard' };
 
 // ── Color helpers ─────────────────────────────────────────────────
 function hexToRgbParts(hex) {
@@ -94,6 +76,7 @@ function updatePreview(hex) {
   var h = hex || colorInput.value;
   previewStripe.style.background = h;
   previewHex.textContent = h;
+  updateLivePreview();
 }
 
 // ── Closest CSS color name ────────────────────────────────────────
@@ -253,15 +236,18 @@ hexInput.addEventListener('blur', function(){
 });
 
 // ── Preset buttons ────────────────────────────────────────────────
-PRESETS.forEach(function(preset){
-  var btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'preset-btn';
-  btn.setAttribute('data-tooltip', closestColorName(preset.color));
-  btn.setAttribute('aria-label', preset.label);
-  btn.style.background = preset.color;
-  btn.addEventListener('click', function(){ syncFromHex(preset.color); });
-  presetsEl.appendChild(btn);
-});
+function renderPresets() {
+  presetsEl.innerHTML = '';
+  GCC.getPalette(uiSettings.palette).colors.forEach(function(preset){
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'preset-btn';
+    btn.setAttribute('data-tooltip', preset.label + ' (' + preset.color + ')');
+    btn.setAttribute('aria-label', preset.label);
+    btn.style.background = preset.color;
+    btn.addEventListener('click', function(){ syncFromHex(preset.color); });
+    presetsEl.appendChild(btn);
+  });
+}
 
 // ── Match type (pipe-separator buttons) ──────────────────────────
 document.querySelectorAll('.mt-pipe-btn').forEach(function(btn){
@@ -328,12 +314,23 @@ ruleAnimSpeed.addEventListener('input', function(){
   updateRuleSliderFill();
 });
 
+function getExtras() {
+  var out = [];
+  extraChecks.forEach(function(c){ if (c.checked) out.push(c.dataset.extra); });
+  return out;
+}
+function setExtras(list) {
+  list = Array.isArray(list) ? list : [];
+  extraChecks.forEach(function(c){ c.checked = list.indexOf(c.dataset.extra) !== -1; });
+}
+
 function getOverrideSettings() {
   return {
     colorTarget:    ruleTargetVal.value    || 'stripe',
     animationType:  ruleAnimType.value     || 'wave',
     animationSpeed: ruleAnimSpeed.value    || '3',
     disableAnimations: ruleDisableAnim.checked,
+    extras:         getExtras(),
   };
 }
 
@@ -347,6 +344,7 @@ function loadOverrideSettings(os) {
     ruleAnimSpeed.value = os.animationSpeed || '3';
     ruleSpeedPill.textContent = SPEED_LABELS[ruleAnimSpeed.value] || 'Normal';
     updateRuleSliderFill();
+    setExtras(os.extras);
   } else {
     overrideDetails.open = false;
     setRuleTarget('stripe');
@@ -356,7 +354,9 @@ function loadOverrideSettings(os) {
     ruleAnimSpeed.value = '3';
     ruleSpeedPill.textContent = 'Normal';
     updateRuleSliderFill();
+    setExtras([]);
   }
+  updateLivePreview();
 }
 
 // ── Tooltip ───────────────────────────────────────────────────────
@@ -382,11 +382,18 @@ function showToast(msg, type) {
 }
 
 // ── Storage helpers ───────────────────────────────────────────────
-function getProjects(cb) {
-  chrome.storage.sync.get('projects', function(result){ cb((result && result.projects)||[]); });
-}
+function getProjects(cb) { GCC.loadRules(cb); }
 function saveProjects(projects, cb) {
-  chrome.storage.sync.set({ projects: projects }, cb || function(){});
+  GCC.saveRules(projects, function(err){
+    if (err) { showToast('Could not save rules: ' + err, 'error'); return; }
+    if (cb) cb();
+  });
+}
+function updateSettings(patch, cb) {
+  chrome.storage.sync.get('settings', function(result){
+    var s = Object.assign({}, (result && result.settings) || {}, patch);
+    chrome.storage.sync.set({ settings: s }, cb || function(){});
+  });
 }
 // Global "disable animations" toggle (stored in settings.disableAnimations)
 var disableAnimEl = document.getElementById('disable-animations');
@@ -402,17 +409,8 @@ disableAnimEl.addEventListener('change', function(){
   });
 });
 
-function genUid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
-function normalize(p) {
-  return {
-    uid:              p.uid       || p.id  || genUid(),
-    name:             p.name      || '',
-    pattern:          p.pattern   !== undefined ? p.pattern : (p.id || ''),
-    matchType:        p.matchType || 'id',
-    color:            p.color     || '#1a73e8',
-    overrideSettings: p.overrideSettings || null,
-  };
-}
+var genUid = GCC.genUid;
+var normalize = GCC.normalizeRule;
 
 // ── Form ──────────────────────────────────────────────────────────
 function resetForm() {
@@ -466,6 +464,9 @@ function renderProjects(raw) {
       '  <div class="project-meta">',
       '    '+matchBadge(p.matchType),
       '    <span class="project-id-label">'+esc(p.pattern)+'</span>',
+      (p.account ? '    <span class="match-badge match-badge--account" title="Only on this Google account">'+esc(p.account)+'</span>' : ''),
+      (p.guard !== 'off' ? '    <span class="match-badge match-badge--guard" title="Safety guard">Guard: '+(p.guard === 'type' ? 'type ID' : 'confirm')+'</span>' : ''),
+      (p.overrideSettings && p.overrideSettings.extras && p.overrideSettings.extras.length ? '    <span class="match-badge match-badge--extras" title="Extra highlights">+'+esc(p.overrideSettings.extras.join(', '))+'</span>' : ''),
       '  </div>',
       '</div>',
       '<div class="project-actions">',
@@ -490,6 +491,8 @@ function renderProjects(raw) {
         setMatchType(p.matchType);
         patternInput.value = p.pattern;
         nameInput.value    = p.name;
+        accountInput.value = p.account || '';
+        guardSelect.value  = p.guard || 'off';
         syncFromHex(p.color);
         loadOverrideSettings(p.overrideSettings || null);
         submitBtn.textContent = 'Update Rule';
@@ -547,8 +550,14 @@ form.addEventListener('submit', function(e){
   var color      = colorInput.value;
   var matchType  = getMatchType();
   var editingUid = editingUidEl.value;
+  var account    = accountInput.value.trim();
+  var guard      = guardSelect.value;
 
   if (!pattern || !name) return;
+
+  if (account && account.indexOf('@') === -1 && !/^\d+$/.test(account)) {
+    showToast('Account must be an email, a @domain, or an authuser number (0, 1, ...)', 'error'); return;
+  }
 
   if (matchType === 'regex') {
     try { new RegExp(pattern); }
@@ -561,13 +570,13 @@ form.addEventListener('submit', function(e){
     if (editingUid) {
       var updated = projects.map(function(p){
         return p.uid===editingUid
-          ? { uid:editingUid, name:name, pattern:pattern, matchType:matchType, color:color, overrideSettings:overrideSets }
+          ? { uid:editingUid, name:name, pattern:pattern, matchType:matchType, color:color, account:account, guard:guard, overrideSettings:overrideSets }
           : p;
       });
       saveProjects(updated, function(){ renderProjects(updated); resetForm(); showToast('Rule updated'); });
     } else {
       var uid = genUid();
-      var next = projects.concat([{ uid:uid, name:name, pattern:pattern, matchType:matchType, color:color, overrideSettings:overrideSets }]);
+      var next = projects.concat([{ uid:uid, name:name, pattern:pattern, matchType:matchType, color:color, account:account, guard:guard, overrideSettings:overrideSets }]);
       saveProjects(next, function(){ renderProjects(next); resetForm(); showToast('Rule added!'); });
     }
   });
@@ -652,6 +661,8 @@ function ruleToExport(p) {
     matchType: p.matchType,
     color: { r: c.r, g: c.g, b: c.b, hex: p.color },
   };
+  if (p.account) out.account = p.account;
+  if (p.guard && p.guard !== 'off') out.guard = p.guard;
   if (p.overrideSettings) out.overrideSettings = p.overrideSettings;
   return out;
 }
@@ -723,14 +734,344 @@ importFileInput.addEventListener('change', function(){
   }
 });
 
+// ── Live preview ──────────────────────────────────────────────────
+var lp = {
+  root:    document.getElementById('lp'),
+  stripe:  document.getElementById('lp-stripe'),
+  header:  document.getElementById('lp-header'),
+  picker:  document.getElementById('lp-picker'),
+  project: document.getElementById('lp-project'),
+  nav:     document.getElementById('lp-nav'),
+  footer:  document.getElementById('lp-footer'),
+  border:  document.getElementById('lp-border'),
+  guard:   document.getElementById('lp-guard'),
+};
+
+(function injectPreviewKeyframes() {
+  var st = document.createElement('style');
+  st.textContent = GCC.KEYFRAMES_CSS;
+  document.head.appendChild(st);
+})();
+
+function readableOn(hex) {
+  var c = hexToRgbParts(hex);
+  return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255 > 0.6 ? '#202124' : '#ffffff';
+}
+
+function updateLivePreview() {
+  if (!lp.root) return;
+  var color  = isValidHex(colorInput.value) ? colorInput.value : '#1a73e8';
+  var os     = getOverrideSettings();
+  var type   = (disableAnimEl.checked || os.disableAnimations) ? 'solid' : os.animationType;
+  var speed  = os.animationSpeed;
+  var target = os.colorTarget === 'both' ? 'all' : os.colorTarget;
+  var extras = os.extras;
+
+  var bg   = GCC.buildBg(color, type);
+  var anim = GCC.buildAnim(type, speed) || 'none';
+  var size = GCC.needsBgSize(type) ? '400% 100%' : '';
+  function paint(el) {
+    el.style.background = bg;
+    el.style.backgroundColor = color;
+    el.style.backgroundSize = size;
+    el.style.animation = anim;
+  }
+
+  // header bar / thin stripe
+  var doBar = target === 'bar' || target === 'all';
+  if (doBar) { paint(lp.header); lp.header.style.color = readableOn(color); }
+  else { lp.header.style.background = ''; lp.header.style.animation = ''; lp.header.style.color = ''; }
+  var doStripe = doBar || target === 'stripe';
+  lp.stripe.style.display = doStripe ? 'block' : 'none';
+  if (doStripe) paint(lp.stripe);
+
+  // left navigation
+  var doNav = target === 'nav' || target === 'all';
+  lp.nav.classList.toggle('is-colored', doNav);
+  lp.nav.style.background = doNav ? GCC.navColorFrom(color) : '';
+
+  // extras
+  var hasFooter = extras.indexOf('footer') !== -1;
+  lp.footer.style.display = hasFooter ? 'block' : 'none';
+  if (hasFooter) paint(lp.footer);
+
+  var hasBorder = extras.indexOf('border') !== -1;
+  lp.border.style.display = hasBorder ? 'block' : 'none';
+  lp.border.style.borderColor = color;
+  lp.border.style.animation = (type === 'pulse' || type === 'neon') ? anim : 'none';
+
+  var hasPicker = extras.indexOf('picker') !== -1;
+  lp.picker.classList.toggle('is-highlighted', hasPicker);
+  lp.picker.style.background = hasPicker ? color : '';
+  lp.picker.style.color = hasPicker ? readableOn(color) : '';
+
+  // project label + guard chip
+  var label = nameInput.value.trim() || (getMatchType() === 'id' && patternInput.value.trim()) || 'my-project';
+  lp.project.textContent = label;
+  var guard = guardSelect.value;
+  lp.guard.hidden = guard === 'off';
+  lp.guard.textContent = guard === 'type' ? 'Guard: type project ID to confirm' : 'Guard: confirm destructive actions';
+  lp.guard.style.background = color;
+  lp.guard.style.color = readableOn(color);
+}
+
+[nameInput, patternInput].forEach(function(el){ el.addEventListener('input', updateLivePreview); });
+guardSelect.addEventListener('change', updateLivePreview);
+ruleAnimType.addEventListener('change', updateLivePreview);
+ruleAnimSpeed.addEventListener('input', updateLivePreview);
+ruleDisableAnim.addEventListener('change', updateLivePreview);
+disableAnimEl.addEventListener('change', updateLivePreview);
+extraChecks.forEach(function(c){ c.addEventListener('change', updateLivePreview); });
+document.querySelectorAll('[data-rule-target]').forEach(function(b){ b.addEventListener('click', updateLivePreview); });
+document.querySelectorAll('.mt-pipe-btn').forEach(function(b){ b.addEventListener('click', updateLivePreview); });
+
+// ── Appearance (theme + color palette) ────────────────────────────
+Object.keys(GCC.PALETTES).forEach(function(id){
+  var opt = document.createElement('option');
+  opt.value = id;
+  opt.textContent = GCC.PALETTES[id].label;
+  paletteSelect.appendChild(opt);
+});
+
+themeSelect.addEventListener('change', function(){
+  uiSettings.theme = themeSelect.value;
+  GCC.applyTheme(uiSettings.theme);
+  updateSettings({ theme: uiSettings.theme });
+});
+paletteSelect.addEventListener('change', function(){
+  uiSettings.palette = paletteSelect.value;
+  renderPresets();
+  updateSettings({ palette: uiSettings.palette });
+});
+
+chrome.storage.sync.get('settings', function(result){
+  var s = (result && result.settings) || {};
+  uiSettings.theme   = GCC.THEMES.indexOf(s.theme) !== -1 ? s.theme : 'auto';
+  uiSettings.palette = GCC.PALETTES[s.palette] ? s.palette : 'standard';
+  themeSelect.value   = uiSettings.theme;
+  paletteSelect.value = uiSettings.palette;
+  GCC.applyTheme(uiSettings.theme);
+  renderPresets();
+});
+
+// ── Rule pre-filled from the toolbar popup ("More options") ──────
+function applyDraft(d) {
+  if (!d || typeof d !== 'object') return;
+  resetForm();
+  setMatchType(d.matchType === 'name' || d.matchType === 'regex' ? d.matchType : 'id');
+  patternInput.value = d.pattern || '';
+  nameInput.value    = d.name || '';
+  accountInput.value = d.account || '';
+  guardSelect.value  = GCC.GUARD_MODES.indexOf(d.guard) !== -1 ? d.guard : 'off';
+  if (d.color && isValidHex(d.color)) syncFromHex(d.color);
+  updateLivePreview();
+  chrome.storage.local.remove('draft');
+  showToast('Pre-filled from the popup. Review it and click Add Rule.');
+  form.closest('.card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  nameInput.focus();
+}
+chrome.storage.local.get('draft', function(r){ applyDraft(r && r.draft); });
+chrome.storage.onChanged.addListener(function(changes, area){
+  if (area === 'local' && changes.draft && changes.draft.newValue) applyDraft(changes.draft.newValue);
+});
+
+// ── Bulk import from `gcloud projects list` ───────────────────────
+var bulkDialog  = document.getElementById('bulk-dialog');
+var bulkText    = document.getElementById('bulk-text');
+var bulkError   = document.getElementById('bulk-paste-error');
+var bulkRows    = document.getElementById('bulk-rows');
+var bulkSummary = document.getElementById('bulk-summary');
+var bulkMode    = document.getElementById('bulk-mode');
+var bulkGuard   = document.getElementById('bulk-guard');
+var bulkStepPaste  = document.getElementById('bulk-step-paste');
+var bulkStepReview = document.getElementById('bulk-step-review');
+var bulkProjects = [];
+
+function showBulkStep(step) {
+  bulkStepPaste.hidden  = step !== 'paste';
+  bulkStepReview.hidden = step !== 'review';
+}
+
+function updateBulkSummary() {
+  var chosen = bulkProjects.filter(function(p){ return p.include; });
+  var n;
+  if (bulkMode.value === 'env') {
+    var envs = {};
+    chosen.forEach(function(p){ if (p.env) envs[p.env] = true; });
+    n = Object.keys(envs).length;
+    bulkSummary.textContent = chosen.length + ' project' + (chosen.length !== 1 ? 's' : '') + ' selected → ' +
+      n + ' regex rule' + (n !== 1 ? 's' : '') + ' (projects with no environment are skipped in this mode).';
+  } else {
+    bulkSummary.textContent = chosen.length + ' rule' + (chosen.length !== 1 ? 's' : '') + ' will be created.';
+  }
+}
+
+function renderBulkRows() {
+  bulkRows.innerHTML = '';
+  bulkProjects.forEach(function(p){
+    var tr = document.createElement('tr');
+
+    var tdCheck = document.createElement('td');
+    var cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.checked = p.include;
+    cb.setAttribute('aria-label', 'Include ' + p.projectId);
+    cb.addEventListener('change', function(){ p.include = cb.checked; updateBulkSummary(); });
+    tdCheck.appendChild(cb);
+
+    var tdId = document.createElement('td');
+    var code = document.createElement('code');
+    code.textContent = p.projectId;
+    tdId.appendChild(code);
+    if (p.covered) {
+      var badge = document.createElement('span');
+      badge.className = 'match-badge match-badge--extras';
+      badge.textContent = 'already covered';
+      tdId.appendChild(document.createTextNode(' '));
+      tdId.appendChild(badge);
+    }
+
+    var tdName = document.createElement('td');
+    tdName.textContent = p.name;
+
+    var tdEnv = document.createElement('td');
+    var sel = document.createElement('select');
+    sel.className = 'input';
+    sel.setAttribute('aria-label', 'Environment for ' + p.projectId);
+    GCC.ENV_ORDER.concat(['']).forEach(function(env){
+      var o = document.createElement('option');
+      o.value = env;
+      o.textContent = env ? GCC.ENVS[env].label : 'Other / none';
+      sel.appendChild(o);
+    });
+    sel.value = p.env;
+    sel.addEventListener('change', function(){ p.env = sel.value; updateBulkSummary(); });
+    tdEnv.appendChild(sel);
+
+    tr.appendChild(tdCheck); tr.appendChild(tdId); tr.appendChild(tdName); tr.appendChild(tdEnv);
+    bulkRows.appendChild(tr);
+  });
+  updateBulkSummary();
+}
+
+document.getElementById('btn-bulk').addEventListener('click', function(){
+  bulkText.value = '';
+  bulkError.hidden = true;
+  showBulkStep('paste');
+  bulkDialog.showModal();
+  bulkText.focus();
+});
+document.getElementById('bulk-close').addEventListener('click', function(){ bulkDialog.close(); });
+document.getElementById('bulk-cancel').addEventListener('click', function(){ bulkDialog.close(); });
+document.getElementById('bulk-back').addEventListener('click', function(){ showBulkStep('paste'); });
+bulkMode.addEventListener('change', updateBulkSummary);
+
+document.getElementById('bulk-parse').addEventListener('click', function(){
+  var found = GCC.parseGcloudProjects(bulkText.value);
+  if (!found.length) {
+    bulkError.textContent = 'No project IDs found. Paste the output of "gcloud projects list" (or add --format=json).';
+    bulkError.hidden = false;
+    return;
+  }
+  bulkError.hidden = true;
+  getProjects(function(raw){
+    var existing = raw.map(normalize).filter(function(r){ return !r.account; });
+    bulkProjects = found.map(function(p){
+      var env = GCC.guessEnv(p.projectId, p.name);
+      var covered = !!GCC.findRule(existing, { projectId: p.projectId, projectName: p.name });
+      return { projectId: p.projectId, name: p.name, env: env, covered: covered, include: !covered && !!env };
+    });
+    renderBulkRows();
+    showBulkStep('review');
+  });
+});
+
+document.getElementById('bulk-create').addEventListener('click', function(){
+  var chosen = bulkProjects.filter(function(p){ return p.include; });
+  if (!chosen.length) { showToast('Nothing selected', 'error'); return; }
+  var guardProd = bulkGuard.checked;
+  var palette = uiSettings.palette;
+
+  getProjects(function(raw){
+    var rules = raw.map(normalize);
+    var added = 0;
+    if (bulkMode.value === 'project') {
+      chosen.forEach(function(p){
+        var dup = rules.some(function(r){ return r.matchType === 'id' && r.pattern === p.projectId && !r.account; });
+        if (dup) return;
+        rules.push(normalize({
+          name: p.name, pattern: p.projectId, matchType: 'id',
+          color: GCC.envColor(p.env, palette),
+          guard: p.env === 'prod' && guardProd ? 'confirm' : 'off',
+        }));
+        added++;
+      });
+    } else {
+      GCC.ENV_ORDER.forEach(function(env){
+        if (!chosen.some(function(p){ return p.env === env; })) return;
+        var pat = GCC.ENVS[env].regex;
+        if (rules.some(function(r){ return r.matchType === 'regex' && r.pattern === pat; })) return;
+        rules.push(normalize({
+          name: GCC.ENVS[env].label, pattern: pat, matchType: 'regex',
+          color: GCC.envColor(env, palette),
+          guard: env === 'prod' && guardProd ? 'confirm' : 'off',
+        }));
+        added++;
+      });
+    }
+    if (!added) { showToast('No new rules: everything selected is already covered', 'error'); return; }
+    saveProjects(rules, function(){
+      renderProjects(rules);
+      bulkDialog.close();
+      showToast('Created ' + added + ' rule' + (added !== 1 ? 's' : ''));
+    });
+  });
+});
+
+// ── Unconfigured projects: fallback color + new-project prompt ────
+var fbEnabled     = document.getElementById('fallback-enabled');
+var fbName        = document.getElementById('fallback-name');
+var fbColor       = document.getElementById('fallback-color');
+var fbGuard       = document.getElementById('fallback-guard');
+var promptEnabled = document.getElementById('prompt-enabled');
+var promptReset   = document.getElementById('prompt-reset');
+var promptCount   = document.getElementById('prompt-count');
+
+function saveFallback() {
+  updateSettings({ fallback: GCC.normalizeFallback({
+    enabled: fbEnabled.checked, name: fbName.value, color: fbColor.value, guard: fbGuard.value,
+  }) });
+}
+[fbEnabled, fbName, fbColor, fbGuard].forEach(function(el){ el.addEventListener('change', saveFallback); });
+promptEnabled.addEventListener('change', function(){ updateSettings({ promptNewProjects: promptEnabled.checked }); });
+
+function refreshDismissedCount() {
+  chrome.storage.local.get('dismissedProjects', function(r){
+    var n = ((r && r.dismissedProjects) || []).length;
+    promptCount.textContent = n ? '(' + n + ')' : '';
+    promptReset.disabled = n === 0;
+  });
+}
+promptReset.addEventListener('click', function(){
+  chrome.storage.local.remove('dismissedProjects', function(){ refreshDismissedCount(); showToast('You will be asked about those projects again'); });
+});
+
+chrome.storage.sync.get('settings', function(result){
+  var s = (result && result.settings) || {};
+  var f = GCC.normalizeFallback(s.fallback);
+  fbEnabled.checked = f.enabled;
+  fbName.value = s.fallback && s.fallback.name ? f.name : '';
+  fbColor.value = f.color;
+  fbGuard.value = f.guard;
+  promptEnabled.checked = s.promptNewProjects !== false;
+});
+refreshDismissedCount();
+
 // ── Init ──────────────────────────────────────────────────────────
+// (the version in the footer is rendered by version.js)
+renderPresets();
 applyMatchTypeUI('id');
 syncFromHex('#b71c1c');
 getProjects(renderProjects);
-
-// Load version from manifest
-try {
-  var v = chrome.runtime.getManifest().version;
-  var versionEl = document.getElementById('ext-version');
-  if (versionEl && v) versionEl.textContent = 'v' + v;
-} catch (e) {}
+chrome.storage.onChanged.addListener(function(changes, area){
+  if (area === 'sync' && GCC.storageChangeAffectsRules(changes)) getProjects(renderProjects);
+});

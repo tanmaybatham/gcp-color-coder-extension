@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GCP Color Coder — Settings</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
@@ -65,6 +63,24 @@
               <input class="input" type="text" id="project-name"
                      placeholder="Production" required>
               <p class="hint">A friendly label shown in the popup</p>
+            </div>
+          </div>
+
+          <!-- Account scope + safety guard -->
+          <div class="form-grid">
+            <div class="field">
+              <label class="label" for="project-account">Google account <span class="optional">(optional)</span></label>
+              <input class="input" type="text" id="project-account" placeholder="Any account" spellcheck="false">
+              <p class="hint">Only apply when signed in as this account: an email (<code>me@corp.com</code>), a domain (<code>@corp.com</code>) or the <code>authuser</code> index (<code>0</code>, <code>1</code>&hellip;)</p>
+            </div>
+            <div class="field">
+              <label class="label" for="rule-guard">Safety guard</label>
+              <select id="rule-guard" class="input">
+                <option value="off">Off</option>
+                <option value="confirm">Confirm destructive actions</option>
+                <option value="type">Type the project ID to confirm</option>
+              </select>
+              <p class="hint">Asks first when you click Delete, Stop, Terminate, Disable and similar buttons on this project</p>
             </div>
           </div>
 
@@ -158,6 +174,15 @@
               </div>
             </div>
             <div class="field" style="margin-bottom:16px">
+              <span class="label">Extra highlights</span>
+              <div class="extras-row" role="group" aria-label="Extra highlights">
+                <label class="extra-opt"><input type="checkbox" data-extra="border"> <span>Page border</span></label>
+                <label class="extra-opt"><input type="checkbox" data-extra="footer"> <span>Bottom bar</span></label>
+                <label class="extra-opt"><input type="checkbox" data-extra="picker"> <span>Project picker</span></label>
+              </div>
+              <p class="hint">Added on top of the color target above</p>
+            </div>
+            <div class="field" style="margin-bottom:16px">
               <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
                 <input type="checkbox" id="rule-disable-anim">
                 <span>Disable animation for this rule</span>
@@ -187,6 +212,30 @@
             </div>
           </div>
 
+          <!-- Live preview -->
+          <div class="form-section-heading">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            Live preview
+          </div>
+          <div class="lp" id="lp" role="img" aria-label="Preview of the console with this rule applied">
+            <div class="lp-stripe" id="lp-stripe"></div>
+            <div class="lp-header" id="lp-header">
+              <span class="lp-burger">&#9776;</span>
+              <span class="lp-logo">Google Cloud</span>
+              <span class="lp-picker" id="lp-picker"><span id="lp-project">my-project</span> &#9662;</span>
+              <span class="lp-search"></span>
+            </div>
+            <div class="lp-body">
+              <div class="lp-nav" id="lp-nav"><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="lp-main">
+                <div class="lp-card"></div><div class="lp-card lp-card--short"></div>
+                <span class="lp-guard" id="lp-guard" hidden></span>
+              </div>
+            </div>
+            <div class="lp-footer" id="lp-footer"></div>
+            <div class="lp-border" id="lp-border"></div>
+          </div>
+
           <div class="form-actions">
             <button type="submit" class="btn btn-primary" id="submit-btn">Add Rule</button>
             <button type="button" class="btn btn-ghost" id="cancel-btn" hidden>Cancel</button>
@@ -200,6 +249,10 @@
           <h2 class="section-title" id="list-heading">Configured Rules</h2>
           <div class="section-actions">
             <span class="badge" id="project-count" hidden></span>
+            <button type="button" class="btn-action" id="btn-bulk" title="Create rules from the output of gcloud projects list">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
+              Bulk import
+            </button>
             <button type="button" class="btn-action" id="btn-import" title="Import rules from JSON">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
               Import
@@ -226,6 +279,65 @@
         <div id="project-list" class="project-list" hidden aria-live="polite"></div>
       </section>
 
+      <!-- ── Unconfigured projects ─────────────────────────────── -->
+      <section class="card" aria-labelledby="unconf-heading">
+        <h2 class="card-title" id="unconf-heading">Unconfigured projects</h2>
+        <div class="field" style="margin-bottom:16px">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="fallback-enabled">
+            <span>Color projects that have no rule (fallback)</span>
+          </label>
+          <p class="hint">Any project no rule matches gets this color, so an unknown project never looks like a safe one. Rules still win over the fallback.</p>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label class="label" for="fallback-name">Label</label>
+            <input class="input" type="text" id="fallback-name" placeholder="Unconfigured project" maxlength="60">
+          </div>
+          <div class="field">
+            <label class="label" for="fallback-color">Color</label>
+            <input type="color" id="fallback-color" value="#7b1fa2" style="height:40px;width:100%;padding:2px;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer">
+          </div>
+          <div class="field">
+            <label class="label" for="fallback-guard">Safety guard</label>
+            <select id="fallback-guard" class="input">
+              <option value="off">Off</option>
+              <option value="confirm">Confirm destructive actions</option>
+              <option value="type">Type the project ID to confirm</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="prompt-enabled" checked>
+            <span>Offer to add a rule when I open an unconfigured project</span>
+          </label>
+          <p class="hint">A small card appears in the corner of the console with a color suggestion. You can pick Not now, or Never ask for that project.</p>
+          <div><button type="button" class="btn-action" id="prompt-reset" disabled>Forget the projects I said "never" for <span id="prompt-count"></span></button></div>
+        </div>
+      </section>
+
+      <!-- ── Appearance ─────────────────────────────────────────── -->
+      <section class="card" aria-labelledby="appearance-heading">
+        <h2 class="card-title" id="appearance-heading">Appearance</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label class="label" for="theme-select">Theme</label>
+            <select id="theme-select" class="input">
+              <option value="auto">Match system</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+            <p class="hint">Applies to this page and the toolbar popup</p>
+          </div>
+          <div class="field">
+            <label class="label" for="palette-select">Color presets</label>
+            <select id="palette-select" class="input"></select>
+            <p class="hint">Colorblind-safe palettes keep environments distinguishable for everyone</p>
+          </div>
+        </div>
+      </section>
+
       <!-- ── Help ───────────────────────────────────────────────── -->
       <section class="card help-card" aria-label="Usage guide">
         <h3 class="help-title">How to use</h3>
@@ -234,6 +346,8 @@
           <li><strong>Project Name</strong> — matches the display name shown in the GCP console header</li>
           <li><strong>Regex</strong> — tested against both project ID and name, e.g. <code>.*-prod.*</code> colors all production projects</li>
           <li>Rules are checked in order — the first match wins. Drag to reorder.</li>
+          <li><strong>Google account</strong> — optional; limits a rule to one signed-in account so the same project ID can look different per account.</li>
+          <li><strong>Safety guard</strong> — asks before destructive buttons on that project. Pause coloring and the guard on a tab from the toolbar popup or with <kbd>Alt+Shift+C</kbd> (rebind at <code>chrome://extensions/shortcuts</code>).</li>
         </ol>
       </section>
 
@@ -244,12 +358,58 @@
   <footer class="page-footer">
     <span class="copyright">
       Developed by Tanmay Batham
-      <span class="copyright-version" id="ext-version">v1.17.0</span>
+      <span class="copyright-version" id="ext-version" data-gcc-version></span>
     </span>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="tooltip-popup" id="tooltip-popup"></div>
+  <!-- Bulk import from gcloud -->
+  <dialog id="bulk-dialog" class="bulk-dialog" aria-labelledby="bulk-title">
+    <div class="bulk-head">
+      <h3 id="bulk-title">Bulk import from gcloud</h3>
+      <button type="button" class="btn-icon" id="bulk-close" aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+
+    <div id="bulk-step-paste">
+      <p class="hint" style="margin-bottom:8px">Run <code>gcloud projects list</code> (table, <code>--format=json</code>, <code>yaml</code>, <code>csv</code> or one ID per line all work) and paste the output.</p>
+      <textarea id="bulk-text" class="input mono" rows="9" spellcheck="false"
+        placeholder="PROJECT_ID       NAME           PROJECT_NUMBER&#10;acme-shop-prod   Acme Shop Prod 123456789012&#10;acme-shop-dev    Acme Shop Dev  210987654321"></textarea>
+      <p class="hint" id="bulk-paste-error" hidden style="color:var(--danger)"></p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" id="bulk-parse">Detect projects</button>
+        <button type="button" class="btn btn-ghost" id="bulk-cancel">Cancel</button>
+      </div>
+    </div>
+
+    <div id="bulk-step-review" hidden>
+      <div class="bulk-options">
+        <label class="bulk-opt">Create
+          <select id="bulk-mode" class="input">
+            <option value="project">one rule per project (ID match)</option>
+            <option value="env">one regex rule per environment</option>
+          </select>
+        </label>
+        <label class="extra-opt"><input type="checkbox" id="bulk-guard" checked> <span>Guard production rules</span></label>
+      </div>
+      <div class="bulk-table-wrap">
+        <table class="bulk-table">
+          <thead><tr><th></th><th>Project ID</th><th>Name</th><th>Environment</th></tr></thead>
+          <tbody id="bulk-rows"></tbody>
+        </table>
+      </div>
+      <p class="hint" id="bulk-summary"></p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-primary" id="bulk-create">Create rules</button>
+        <button type="button" class="btn btn-ghost" id="bulk-back">Back</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="../shared.js"></script>
+  <script src="../version.js"></script>
   <script src="options.js"></script>
 </body>
 </html>
